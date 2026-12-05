@@ -3,7 +3,7 @@
   "lanes": {
     "feature": {
       "implementer": "opencode",
-      "model": "minimax-coding-plan/MiniMax-M3"
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash"
     },
     "tests": {
       "implementer": "opencode",
