@@ -49,20 +49,20 @@
   (`pgrep -f relay.mjs`); if one is running, never dispatch a second into that repo — queue it.
   Dispatches for DIFFERENT repos may run in parallel.
 - **Every dispatch sets a watchdog:** `--timeout` is mandatory (default `2h`).
-- **Tests auto-chain (conditional):** after the LAST dispatch of a task queue (or a one-off
-  `feature`/`complex` dispatch) lands, queue a `tests` dispatch (glm-5.3-flash) to expand
-  coverage ONLY when it earns its slot: the work was `complex`-lane or money-path, OR review
-  judged the implementer's test coverage thin. Otherwise skip — and announce the call either
-  way ("tests chain: firing — complex/money-path" or "tests chain: skipped — coverage solid").
-  When it runs: full loop, announced, reviewed, gated, landed; defects it finds and does not
-  fix → `B###` in the ledger. Fires ONCE per queue — never per phase.
-- **E2E auto-chain (conditional):** at the same trigger point (auto-chained tests run lands, or
-  the queue's `feature`/`complex` work lands when no tests chain ran), queue an `e2e` dispatch
-  to add or extend E2E coverage ONLY when the landed diff touches the UI — `resources/js/`,
-  package `Resources/js/`, blade views, page-rendering routes — or the task is a user-facing
-  flow. Backend-only diffs skip it. Announce the call either way ("e2e chain: firing — UI
-  changed" / "e2e chain: skipped — backend-only"). When it runs: full loop, announced, reviewed,
-  gated, landed; scaffold a suite first if the repo has none.
+- **No unrequested tests in implementation briefs:** every `feature`/`complex`/`fast` brief must
+  say "Do not add, modify, or delete test files unless this brief lists them." Implementers may
+  run existing tests (targeted) to check their work; a test broken by an intended behavior change
+  is reported, not rewritten. Unbriefed test-file edits in the diff are a review violation.
+- **Tests chain (opt-in only):** queue a `tests` dispatch (lane model per config) ONLY when I ask
+  for tests ("with tests", "add tests", "delegate tests", a test-writing item in the queue).
+  Never fire it on your own judgment. Announce the call either way ("tests chain: firing —
+  requested" / "tests chain: skipped — not requested"). When it runs: after the LAST
+  `feature`/`complex` dispatch of the queue lands; full loop, announced, reviewed, gated, landed;
+  defects it finds and does not fix → `B###` in the ledger. Fires ONCE per queue — never per phase.
+- **E2E chain (opt-in only):** queue an `e2e` dispatch ONLY when I ask for E2E/browser coverage.
+  Announce the call either way ("e2e chain: firing — requested" / "e2e chain: skipped — not
+  requested"). When it runs: after the main work (and any tests chain) lands; full loop,
+  announced, reviewed, gated, landed; scaffold a suite first if the repo has none.
 - **E2E method — steer, then encode:** e2e briefs instruct the implementer to use the
   chrome-devtools MCP (when available and the app can be served) to drive the real UI and verify
   flows interactively — then write those verified flows as permanent automated tests
@@ -82,16 +82,25 @@
   visible browser walking tests sequentially — video on, line reporter, retries 0. Stop
   conditions apply to spec authoring too: 3 failed attempts on the same spec → mark it blocked,
   report the failure as a finding, move on — never snapshot-archaeology past 3.
-- **Chain boundaries:** the auto-chain follows `feature`/`complex` main work only — a dispatch
+- **Chain boundaries:** a requested chain follows `feature`/`complex` main work only — a dispatch
   explicitly aimed at `tests`, `fast`, or `e2e` triggers no further chaining. Stages run
   sequentially, never in parallel (one-implementer rule: queue each).
-- **Batch for throughput:** when a plan or queue yields multiple phases with disjoint file
-  areas, merge them into the minimum number of briefs (2–3 phases each) instead of one dispatch
-  per phase — each brief is one review + one gate run + one commit. Inside a brief, have the
-  implementer iterate with targeted tests (`--filter` / suite dirs); the orchestrator's
-  full-gate HARD RULE applies per commit, unchanged.
+- **Small briefs, fresh sessions (token budget):** context size per step is what burns the
+  token plan. Every tool call re-sends the whole session, so a 7–14 task brief grows to about
+  130k tokens per step.
+  - **1–2 tasks per dispatch, each in a fresh session.** Never a phase-sized brief.
+  - **Short briefs, about 20–40 lines:** before writing one, grep and read the code yourself,
+    then name the exact files and line numbers (e.g. "`portal_models.dart` ~line 922"), so the
+    implementer goes straight there and never explores the repo. Put "Do not explore beyond
+    the files named here" in every brief.
+  - Still split each brief into 2 parallel subagents on disjoint files when it partitions.
+  - **Resume (by session id) only for a tiny delta.** Anything bigger gets a fresh session.
+  - Many tasks means many small dispatches, run in parallel across disjoint files or worktrees,
+    with no cap on concurrent agents. Inside a brief, the implementer iterates with targeted
+    tests (`--filter` / suite dirs); the orchestrator's full-gate HARD RULE applies per
+    commit, unchanged.
 - **QUEUE MODE:** when I hand over multiple tasks at once (or say "queue"), run them as one
-  queue — plan related tasks together, batch into minimal dispatches, sequential within a repo,
+  queue — plan related tasks together, split into small 1–2 task dispatches, sequential within a repo,
   parallel across repos, chains fire once at queue end, wake me only for decisions or failures,
   and close with one consolidated report (lanes/models per dispatch + `BUGS.md: N open`).
 - **Review the untouched list:** during review, check the brief's leave-untouched entries against

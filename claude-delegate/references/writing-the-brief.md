@@ -101,6 +101,19 @@ into separate dispatches.
 
 Use a resumed session only for rework on the same task. Start unrelated queue items in fresh sessions.
 
+### Keep the context small: 1–2 tasks, exact locations, fresh session
+
+The token cost of a run is set by the context size per step. Every tool call re-sends the whole
+session, so a brief with 7–14 tasks grows to about 130k tokens per step and drains a token plan
+fast.
+- **1–2 tasks per dispatch, each in a fresh session.** Many tasks means many small dispatches,
+  run in parallel on disjoint files.
+- **Locate first, then brief.** The orchestrator greps and reads the code before writing, and
+  names the exact files and line numbers (e.g. "`portal_models.dart` ~line 922, add `avatar` to
+  `fromJson`"). Add "Do not explore beyond the files named here." A good brief is about 20–40
+  lines.
+- **Resume only for a tiny delta** (by session id); anything larger gets a fresh session.
+
 ## Premises freeze at dispatch
 
 There is no steering channel while the relay is running. Audit ownership, scope, branch, constraints,
