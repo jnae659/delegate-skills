@@ -45,9 +45,6 @@
   run ONCE, by the main session, after both subagents finish — never concurrently. No clean
   partition → single agent as usual; small tasks never parallelize. Review attributes the diff
   per partition.
-- **ONE implementer per repo:** before any dispatch, check for a live relay against the same repo
-  (`pgrep -f relay.mjs`); if one is running, never dispatch a second into that repo — queue it.
-  Dispatches for DIFFERENT repos may run in parallel.
 - **Every dispatch sets a watchdog:** `--timeout` is mandatory (default `2h`).
 - **No unrequested tests in implementation briefs:** every `feature`/`complex`/`fast` brief must
   say "Do not add, modify, or delete test files unless this brief lists them." Implementers may
@@ -84,7 +81,7 @@
   report the failure as a finding, move on — never snapshot-archaeology past 3.
 - **Chain boundaries:** a requested chain follows `feature`/`complex` main work only — a dispatch
   explicitly aimed at `tests`, `fast`, or `e2e` triggers no further chaining. Stages run
-  sequentially, never in parallel (one-implementer rule: queue each).
+  sequentially, never in parallel.
 - **Small briefs, fresh sessions (token budget):** context size per step is what burns the
   token plan. Every tool call re-sends the whole session, so a 7–14 task brief grows to about
   130k tokens per step.
@@ -100,9 +97,15 @@
     tests (`--filter` / suite dirs); the orchestrator's full-gate HARD RULE applies per
     commit, unchanged.
 - **QUEUE MODE:** when I hand over multiple tasks at once (or say "queue"), run them as one
-  queue — plan related tasks together, split into small 1–2 task dispatches, sequential within a repo,
-  parallel across repos, chains fire once at queue end, wake me only for decisions or failures,
-  and close with one consolidated report (lanes/models per dispatch + `BUGS.md: N open`).
+  queue — plan related tasks together, split into small 1–2 task dispatches, chains fire once at
+  queue end, wake me only for decisions or failures, and close with one consolidated report
+  (lanes/models per dispatch + `BUGS.md: N open`).
+- **Parallel by default — always run more than one implementer when nothing conflicts:** whenever
+  two or more dispatches have no conflict, run them simultaneously as separate implementer
+  sessions — same repo or different repos. "No conflict" means disjoint file sets (no shared
+  files) and no dependency (neither task needs the other's landed code). Same repo: give each
+  its own git worktree so working trees never collide. Conflicting or dependent tasks run in
+  order. Review, gate and land each result on its own; the full-gate HARD RULE is unchanged.
 - **Review the untouched list:** during review, check the brief's leave-untouched entries against
   `git status` — any covered file that changed is a violation, even if the code itself is correct.
 - **Nested-dispatch tripwire:** `nestedDispatch: true` in a result means the implementer tried to
